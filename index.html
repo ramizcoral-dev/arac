@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Araç Takip</title>
+<title>ARAÇ TAKİP</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--k:#c62828;--t:#ef6c00;--s:#f9a825;--y:#2e7d32;--g:#546e7a;--ana:#1b4f72;--zemin:#f3f5f7;--kart:#fff;--yazi:#1c2733;--soluk:#5f6b76;--cizgi:#dde2e7}
@@ -11,9 +11,11 @@
 html,body{margin:0;width:100%;max-width:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--zemin);color:var(--yazi);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{position:fixed;top:0;left:0;bottom:0;right:auto;width:var(--w,100%);display:flex;flex-direction:column;touch-action:pan-y}
 header{flex:none;z-index:5;background:var(--ana);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right))}
-header h1{font-size:18px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header .kisi{font-size:13px;opacity:.9;flex:none;cursor:pointer;padding:6px 4px}
-header button{flex:none;background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:8px 10px;font-size:15px}
+header h1{font-size:19px;letter-spacing:.3px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .kisi{font-size:14px;font-weight:600;opacity:.95;flex:none;padding:6px 2px}
+header button{flex:none;display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:12px}
+header button:active{background:rgba(255,255,255,.35)}
+header{gap:8px}
 nav{flex:none;display:flex;background:#fff;border-bottom:1px solid var(--cizgi);z-index:4}
 nav button{flex:1 1 0;min-width:0;border:0;background:none;padding:12px 2px;font-size:15px;white-space:nowrap;color:var(--soluk);border-bottom:3px solid transparent}
 nav button.sec{color:var(--ana);border-bottom-color:var(--ana);font-weight:600}
@@ -40,6 +42,8 @@ h2{font-size:17px;margin:18px 2px 8px}
 .izgara .btn{padding:12px 6px;font-size:15px}
 label{display:block;font-size:14px;color:var(--soluk);margin:12px 0 4px}
 input,select,textarea{width:100%;font:inherit;padding:11px;border:1px solid #b9c3cc;border-radius:10px;background:#fff}
+input[type=date],input[type=month]{display:block;-webkit-appearance:none;appearance:none;width:100%;min-width:0;max-width:100%;min-height:48px;line-height:1.2;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left;min-width:0}
 textarea{min-height:64px}
 .ipucu{font-size:13px;color:var(--soluk);margin-top:4px}
 .perde{position:fixed;top:0;left:0;bottom:0;right:auto;width:var(--w,100%);background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -62,9 +66,10 @@ details>summary{cursor:pointer;padding:8px 2px;font-weight:600}
 </head>
 <body>
 <header>
-  <h1>🚐 Araç Takip</h1>
-  <span class="kisi" id="kisi" title="Çıkış"></span>
-  <button id="yenile" title="Yenile" aria-label="Yenile">⟳</button>
+  <h1>🚐 ARAÇ TAKİP</h1>
+  <span class="kisi" id="kisi"></span>
+  <button id="yenile" title="Yenile" aria-label="Yenile"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 4v6h-6"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L23 10"/></svg></button>
+  <button id="cikis" title="Çıkış" aria-label="Çıkış"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button>
 </header>
 <nav id="sekme">
   <button data-s="pano">Pano</button>
@@ -123,7 +128,7 @@ async function girisCevap(yanit){
   if(!c||!c.ok){ girisGoster(c?c.mesaj:'Giriş yapılamadı.'); return; }
   oturumKaydet(c.oturum); EKRAN.s='pano'; EKRAN.arac=null; ciz(); ustuGor();
 }
-$('kisi').onclick=async function(){
+$('cikis').onclick=async function(){
   if(!V) return;
   if(await soru('Çıkış yapılsın mı?','Çıkış yap')){ oturumKaydet(''); try{ google.accounts.id.disableAutoSelect(); }catch(e){} girisGoster(); }
 };
@@ -271,6 +276,15 @@ function soru(mesaj,evet,tehlike){
 }
 function hataGoster(m){ var e=$('fhata'); if(e){ e.textContent=m; e.style.display='block'; e.scrollIntoView({block:'nearest'}); } else alert(m); }
 function val(id){ var e=$(id); return e?e.value.trim():''; }
+/* Metin kutularında (Not kutusu ve sayı/tarih alanları hariç) yazılanı BÜYÜK HARFE çevirir (Türkçe i→İ). Plaka, motor ve şasi no'da düz büyük harf. */
+function buyukTr(s){ return String(s).replace(/i/g,'İ').replace(/ı/g,'I').toUpperCase(); }
+document.addEventListener('input',function(ev){
+  var t=ev.target; if(!t||t.tagName!=='INPUT') return;
+  var ty=(t.getAttribute('type')||'text').toLowerCase(), im=(t.getAttribute('inputmode')||'').toLowerCase();
+  if(ty!=='text'||im==='numeric'||im==='decimal') return;
+  var v=t.value, kod=(t.id==='f_plaka'||t.id==='f_motor'||t.id==='f_sasi'), u=kod?v.toUpperCase():buyukTr(v);
+  if(v!==u){ var a=t.selectionStart,b=t.selectionEnd; t.value=u; try{ t.setSelectionRange(a,b); }catch(e){} }
+},true);
 
 /* ---------- araç formu ---------- */
 function aracForm(id){
@@ -287,7 +301,7 @@ function aracForm(id){
    +'<label>Cinsi</label><input id="f_cinsi" list="cinsler" value="'+esc(a.cinsi)+'" placeholder="Örn. Kamyonet"><datalist id="cinsler"><option value="Otomobil"><option value="Kamyonet"><option value="Panelvan"><option value="Minibüs"><option value="Kamyon"></datalist>'
    +'<label>Tipi</label><input id="f_tipi" value="'+esc(a.tipi)+'">'
    +'<label>Rengi</label><input id="f_rengi" value="'+esc(a.rengi)+'">'
-   +'<label>Yakıt cinsi</label><select id="f_yakit"><option value="">Seçin…</option>'+['Benzin','Dizel','LPG','Elektrik','Hibrit'].map(function(s){return '<option '+(a.yakit===s?'selected':'')+'>'+s+'</option>';}).join('')+'</select>'
+   +'<label>Yakıt cinsi</label><select id="f_yakit"><option value="">Seçin…</option>'+['Benzin','Dizel','LPG','Benzin+LPG','Elektrik','Hibrit'].map(function(s){return '<option '+(a.yakit===s?'selected':'')+'>'+s+'</option>';}).join('')+'</select>'
    +'<label>İlk tescil tarihi</label><input id="f_tescil" type="date" value="'+esc(a.ilk_tescil||'')+'" max="'+V.bugun+'">'
    +'<label>Motor no</label><input id="f_motor" autocapitalize="characters" value="'+esc(a.motor_no)+'">'
    +'<label>Şasi no</label><input id="f_sasi" autocapitalize="characters" value="'+esc(a.sasi_no)+'">'
