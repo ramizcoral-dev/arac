@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Araç Takip</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--k:#c62828;--t:#ef6c00;--s:#f9a825;--y:#2e7d32;--g:#546e7a;--ana:#1b4f72;--zemin:#f3f5f7;--kart:#fff;--yazi:#1c2733;--soluk:#5f6b76;--cizgi:#dde2e7}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;max-width:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--zemin);color:var(--yazi);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{position:fixed;top:0;left:0;bottom:0;right:auto;width:var(--w,100%);display:flex;flex-direction:column;touch-action:pan-y}
+header{flex:none;z-index:5;background:var(--ana);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right))}
+header h1{font-size:18px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .kisi{font-size:13px;opacity:.9;flex:none;cursor:pointer;padding:6px 4px}
+header button{flex:none;background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:8px 10px;font-size:15px}
+nav{flex:none;display:flex;background:#fff;border-bottom:1px solid var(--cizgi);z-index:4}
+nav button{flex:1 1 0;min-width:0;border:0;background:none;padding:12px 2px;font-size:15px;white-space:nowrap;color:var(--soluk);border-bottom:3px solid transparent}
+nav button.sec{color:var(--ana);border-bottom-color:var(--ana);font-weight:600}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 12px 90px}
+main>*{max-width:860px;margin-left:auto!important;margin-right:auto!important}
+main,.kart,.satir>div{min-width:0}
+h2{font-size:17px;margin:18px 2px 8px}
+.kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:12px;margin-bottom:10px}
+.satir{display:flex;gap:10px;align-items:flex-start}
+.nokta{width:14px;height:14px;border-radius:50%;flex:none;margin-top:4px}
+.sv-gecikmis{background:var(--k)}.sv-yakin{background:var(--t)}.sv-yaklasiyor{background:var(--s)}.sv-tamam{background:var(--y)}.sv-eksik,.sv-bilgi{background:var(--g)}
+.rozet{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;color:#fff}
+.rozet.sv-yaklasiyor{color:#3b2a00}
+.tik{cursor:pointer}
+.tik:active{background:#eef2f5}
+.b{font-weight:600}.sl{color:var(--soluk);font-size:14px}
+.ozet{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px}
+.ozet div{background:#fff;border:1px solid var(--cizgi);border-radius:12px;padding:8px 4px;text-align:center}
+.ozet b{display:block;font-size:22px}.ozet span{font-size:12px;color:var(--soluk)}
+.btn{border:0;border-radius:10px;padding:12px 16px;font-size:16px;background:var(--ana);color:#fff;font-weight:600}
+.btn.ikinci{background:#e6ebef;color:var(--yazi)}.btn.kirmizi{background:var(--k)}.btn.kucuk{padding:7px 11px;font-size:14px}
+.izgara{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.izgara .btn{padding:12px 6px;font-size:15px}
+label{display:block;font-size:14px;color:var(--soluk);margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:11px;border:1px solid #b9c3cc;border-radius:10px;background:#fff}
+textarea{min-height:64px}
+.ipucu{font-size:13px;color:var(--soluk);margin-top:4px}
+.perde{position:fixed;top:0;left:0;bottom:0;right:auto;width:var(--w,100%);background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.pencere{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px 24px}
+@media(min-width:700px){.perde{align-items:center}.pencere{border-radius:16px}}
+.pencere h3{margin:0 0 4px;font-size:19px}
+.hata{background:#fdecea;color:#7f1d1d;border:1px solid #f5b5ae;border-radius:10px;padding:10px;margin-top:12px;font-size:15px}
+.bilgi{background:#e8f1f8;border:1px solid #bcd3e4;border-radius:10px;padding:10px;font-size:14px}
+.araliklar{display:flex;gap:8px;margin-top:16px}.araliklar .btn{flex:1}
+.yukleme{position:fixed;top:0;left:0;bottom:0;right:auto;width:var(--w,100%);background:rgba(255,255,255,.65);display:flex;align-items:center;justify-content:center;z-index:30;font-weight:600}
+.soluk{opacity:.55}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--cizgi);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.kaydir{overflow-x:auto}
+details>summary{cursor:pointer;padding:8px 2px;font-weight:600}
+.mini{font-size:13px;color:var(--soluk)}
+.sag{margin-left:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚐 Araç Takip</h1>
+  <span class="kisi" id="kisi" title="Çıkış"></span>
+  <button id="yenile" title="Yenile" aria-label="Yenile">⟳</button>
+</header>
+<nav id="sekme">
+  <button data-s="pano">Pano</button>
+  <button data-s="araclar">Araçlar</button>
+  <button data-s="akaryakit">Akaryakıt</button>
+  <button data-s="maliyet">Maliyet</button>
+</nav>
+<main id="ana"></main>
+<div id="katman"></div>
+
+<script>
+/* ---------- yardımcılar ---------- */
+var V = null;            // sunucudan gelen veri
+var EKRAN = { s: 'pano', arac: null, satilanlar: false, yil: null };
+var BUSY = false;
+
+function esc(s){ return String(s===null||s===undefined?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function $(id){ return document.getElementById(id); }
+function iki(n){ return (n<10?'0':'')+n; }
+function tr(iso){ if(!iso) return ''; var p=iso.slice(0,10).split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
+function trZaman(z){ if(!z) return ''; return tr(z)+(z.length>10?' '+z.slice(11,16):''); }
+function binlik(n){ if(n===null||n===undefined||n==='') return ''; return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+function para(n){ if(n===null||n===undefined||n==='') return ''; var r=Math.round(n*100)/100, s=r.toFixed(2).split('.'); return binlik(+s[0])+(s[1]==='00'?'':','+s[1])+' TL'; }
+function plakaG(p){ var m=/^(\d{2})([A-Z]{1,3})(\d{2,4})$/.exec(p||''); return m?m[1]+' '+m[2]+' '+m[3]:(p||''); }
+function ayEkle(iso,n){ var p=iso.split('-').map(Number), t=p[0]*12+(p[1]-1)+n, y=Math.floor(t/12), m=t%12+1, son=new Date(Date.UTC(y,m,0)).getUTCDate(); return y+'-'+iki(m)+'-'+iki(Math.min(p[2],son)); }
+function kisiAd(email){ var k=(V.kisiler||[]).filter(function(x){return x.email===String(email).toLowerCase();})[0]; return k?(k.kisa||k.ad):email; }
+function arac(id){ return V.araclar.filter(function(a){return a.id===id;})[0]; }
+function tAd(t){ return V.turler[t]?V.turler[t].ad:t; }
+
+/* ---------- sunucu bağlantısı ve giriş ---------- */
+var API_ADRES='https://script.google.com/macros/s/AKfycbzkO_Cg-edoB_juf8czE55A7L5WOx5AjPDRXXSfR7gIRqizl9x_DRQCuQQgfcEdBVSE9A/exec', ISTEMCI_KIMLIGI='352493708501-1fa79ves3i41fcvnkpb8ciirmg8s2kkg.apps.googleusercontent.com';
+var OTURUM=''; try{ OTURUM=localStorage.getItem('arac_oturum')||''; }catch(e){}
+function oturumKaydet(t){ OTURUM=t||''; try{ if(t) localStorage.setItem('arac_oturum',t); else localStorage.removeItem('arac_oturum'); }catch(e){} }
+async function api(fn){
+  var args=[].slice.call(arguments,1);
+  if(window.__TASIYICI) return window.__TASIYICI(fn,args);       // yalnız yerel deneme
+  var r=await fetch(API_ADRES,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args,oturum:OTURUM}),redirect:'follow'});
+  if(!r.ok) throw new Error('Sunucu yanıtı '+r.status);
+  return await r.json();
+}
+function girisGoster(mesaj){
+  V=null; $('kisi').textContent=''; $('katman').innerHTML='';
+  $('ana').innerHTML='<div class="kart"><div class="b" style="font-size:18px">Giriş</div><p class="sl">Şirket e-posta adresinizle (Google hesabınızla) giriş yapın.</p><div id="gbtn" style="min-height:44px"></div>'
+    +(mesaj?'<div class="hata">'+esc(mesaj)+'</div>':'')
+    +'<p class="ipucu">WhatsApp içinden açtıysanız giriş çalışmayabilir; adresi Safari ya da Chrome’da açın.</p></div>';
+  var dene=0, t=setInterval(function(){
+    if(window.google&&google.accounts&&google.accounts.id){
+      clearInterval(t);
+      google.accounts.id.initialize({client_id:ISTEMCI_KIMLIGI, callback:girisCevap, auto_select:false});
+      google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',text:'signin_with',locale:'tr',width:Math.min(300,Math.max(200,window.innerWidth-80))});
+    } else if(++dene>100){ clearInterval(t); var g=$('gbtn'); if(g) g.innerHTML='<div class="hata">Google giriş bileşeni yüklenemedi. Bağlantınızı kontrol edip sayfayı yenileyin.</div>'; }
+  },100);
+}
+async function girisCevap(yanit){
+  var c=await calistir('giris', yanit&&yanit.credential);
+  if(!c||!c.ok){ girisGoster(c?c.mesaj:'Giriş yapılamadı.'); return; }
+  oturumKaydet(c.oturum); EKRAN.s='pano'; EKRAN.arac=null; ciz(); ustuGor();
+}
+$('kisi').onclick=async function(){
+  if(!V) return;
+  if(await soru('Çıkış yapılsın mı?','Çıkış yap')){ oturumKaydet(''); try{ google.accounts.id.disableAutoSelect(); }catch(e){} girisGoster(); }
+};
+function yukleme(a){ var el=$('yuk'); if(a&&!el){ var d=document.createElement('div'); d.id='yuk'; d.className='yukleme'; d.textContent='Bekleyin…'; document.body.appendChild(d); } if(!a&&el) el.remove(); }
+async function calistir(fn){
+  var args=[].slice.call(arguments,1);
+  if(BUSY) return null; BUSY=true; yukleme(true);
+  try{
+    var c=await api.apply(null,[fn].concat(args));
+    if(c&&c.oturumYok){ oturumKaydet(''); girisGoster('Oturum süresi doldu. Yeniden giriş yapın.'); return c; }
+    if(c&&c.veri){ V=c.veri; }
+    return c;
+  }catch(e){
+    return {ok:false, mesaj:'Bağlantı hatası: '+(e&&e.message?e.message:e)};
+  }finally{ BUSY=false; yukleme(false); }
+}
+
+/* ---------- açılış ---------- */
+async function basla(){
+  if(!window.__TASIYICI && !OTURUM){ girisGoster(); return; }
+  $('ana').innerHTML='<div class="kart">Yükleniyor…</div>';
+  var c=await calistir('veriGetir');
+  if(c&&c.oturumYok) return;
+  if(!c||!c.ok){ $('ana').innerHTML='<div class="hata"><b>Açılamadı.</b><br>'+esc(c?c.mesaj:'')+'</div><p><button class="btn" onclick="basla()">Tekrar dene</button></p>'; return; }
+  ciz();
+}
+$('yenile').onclick=basla;
+document.querySelectorAll('#sekme button').forEach(function(b){ b.onclick=function(){ EKRAN.s=b.dataset.s; EKRAN.arac=null; ciz(); ustuGor(); }; });
+document.addEventListener('visibilitychange',function(){ if(!document.hidden && V && !$('katman').innerHTML && Date.now()-(window._son||0)>300000) basla(); });
+
+function ciz(){
+  window._son=Date.now();
+  $('kisi').textContent=V.ben.kisa||V.ben.ad;
+  document.querySelectorAll('#sekme button').forEach(function(b){ b.classList.toggle('sec', b.dataset.s===EKRAN.s); });
+  if(EKRAN.arac && arac(EKRAN.arac)) detayCiz();
+  else if(EKRAN.s==='pano') panoCiz();
+  else if(EKRAN.s==='araclar') araclarCiz();
+  else if(EKRAN.s==='akaryakit') akaryakitCiz();
+  else maliyetCiz();
+}
+
+/* ---------- pano ---------- */
+function rozet(sv){ return '<span class="rozet sv-'+sv+'">'+esc(V.seviyeAd[sv])+'</span>'; }
+function ogeSatir(a,o){
+  return '<div class="kart tik" onclick="detayAc(\''+a.id+'\')"><div class="satir"><span class="nokta sv-'+o.seviye+'"></span><div style="flex:1;min-width:0">'
+   +'<div class="b">'+esc(o.baslik)+' · '+esc(plakaG(a.plaka))+' <span class="sl">'+esc(a.marka)+'</span></div>'
+   +'<div class="sl">'+esc(o.ozet)+'</div></div>'
+   +'<div style="text-align:right">'+rozet(o.seviye)+'<div class="sl" style="margin-top:3px">'+esc(o.kalan)+'</div></div></div></div>';
+}
+function panoCiz(){
+  var aktif=V.araclar.filter(function(a){return a.durum==='Aktif';});
+  if(!aktif.length){ $('ana').innerHTML='<div class="kart"><div class="b">Henüz araç yok.</div><p class="sl">'+(V.ben.kisit?plakaG(V.ben.kisit)+' plakalı aracınızı ekleyin; sonra TÜV, sigorta ve servis bilgilerini girin.':'Önce araçları ekleyin; sonra TÜV, sigorta ve servis bilgileri girilir.')+'</p><button class="btn" onclick="aracForm()">+ Araç ekle</button></div>'; return; }
+  var hepsi=[]; aktif.forEach(function(a){ a.durumBilgi.items.forEach(function(o){ hepsi.push({a:a,o:o}); }); });
+  var say={gecikmis:0,yakin:0,yaklasiyor:0,eksik:0};
+  hepsi.forEach(function(x){ if(say[x.o.seviye]!==undefined) say[x.o.seviye]++; });
+  var h='<div class="ozet">'
+   +'<div><b style="color:var(--k)">'+say.gecikmis+'</b><span>Süresi geçmiş</span></div>'
+   +'<div><b style="color:var(--t)">'+say.yakin+'</b><span>7 gün içinde</span></div>'
+   +'<div><b style="color:#b07800">'+say.yaklasiyor+'</b><span>30 gün içinde</span></div>'
+   +'<div><b style="color:var(--g)">'+say.eksik+'</b><span>Bilgi eksik</span></div></div>';
+  var grup=[['gecikmis','Süresi geçmiş'],['yakin','Çok yakın (7 gün / 500 km)'],['yaklasiyor','Yaklaşıyor (30 gün / 1.500 km)'],['eksik','Bilgi eksik'],['bilgi','Bilgi']];
+  grup.forEach(function(g){
+    var l=hepsi.filter(function(x){return x.o.seviye===g[0];});
+    if(!l.length) return;
+    h+='<h2>'+g[1]+' ('+l.length+')</h2>'+l.map(function(x){return ogeSatir(x.a,x.o);}).join('');
+  });
+  var tam=hepsi.filter(function(x){return x.o.seviye==='tamam';}).sort(function(p,q){return (p.o.tarih||'9')<(q.o.tarih||'9')?-1:1;});
+  if(tam.length) h+='<details><summary>Sonraki tarihler ('+tam.length+')</summary>'+tam.map(function(x){return ogeSatir(x.a,x.o);}).join('')+'</details>';
+  if(!say.gecikmis&&!say.yakin&&!say.yaklasiyor&&!say.eksik) h='<div class="bilgi" style="margin-bottom:10px">✅ Şu an acil bir iş yok.</div>'+h;
+  $('ana').innerHTML=h;
+}
+
+/* ---------- araç listesi ---------- */
+function araclarCiz(){
+  var liste=V.araclar.filter(function(a){return EKRAN.satilanlar? a.durum==='Satıldı' : a.durum==='Aktif';});
+  var h='<div style="display:flex;gap:8px;margin-bottom:10px">'+(V.ben.kisit&&V.araclar.some(function(a){return a.durum==='Aktif';})?'':'<button class="btn" onclick="aracForm()">+ Araç ekle</button>')
+   +(V.ben.kisit?'':'<button class="btn ikinci sag" onclick="EKRAN.satilanlar=!EKRAN.satilanlar;ciz()">'+(EKRAN.satilanlar?'Aktif araçlar':'Satılanlar')+'</button>')+'</div>';
+  if(!liste.length) h+='<div class="kart sl">'+(EKRAN.satilanlar?'Satılmış araç yok.':'Aktif araç yok.')+'</div>';
+  liste.forEach(function(a){
+    var d=a.durumBilgi, kotu=d.enKotu, n=d.items.filter(function(o){return o.seviye==='gecikmis'||o.seviye==='yakin';}).length;
+    h+='<div class="kart tik" onclick="detayAc(\''+a.id+'\')"><div class="satir"><span class="nokta sv-'+kotu+'"></span><div style="flex:1">'
+     +'<div class="b">'+esc(plakaG(a.plaka))+' · '+esc(a.marka)+'</div>'
+     +'<div class="sl">'+esc(a.sinif)+(a.model_yili?' · '+a.model_yili:'')+' · '+(d.km!==null?binlik(d.km)+' km':'km yok')+(a.durum==='Satıldı'?' · satış '+tr(a.satis_tarihi):'')+'</div></div>'
+     +(a.durum==='Aktif'?'<div style="text-align:right">'+rozet(kotu)+(n?'<div class="sl" style="margin-top:3px">'+n+' acil iş</div>':'')+'</div>':'')
+     +'</div></div>';
+  });
+  $('ana').innerHTML=h;
+}
+
+/* ---------- araç ayrıntısı ---------- */
+function ustuGor(){ var m=document.getElementById('ana'); if(m) m.scrollTop=0; }
+function detayAc(id){ EKRAN.arac=id; ciz(); ustuGor(); }
+function geri(){ EKRAN.arac=null; ciz(); }
+function detayCiz(){
+  var a=arac(EKRAN.arac), d=a.durumBilgi, aktif=a.durum==='Aktif';
+  var h='<p style="margin:0 0 8px"><button class="btn ikinci kucuk" onclick="geri()">← Geri</button></p>'
+   +'<div class="kart"><div class="b" style="font-size:20px">'+esc(plakaG(a.plaka))+'</div><div>'+esc(a.marka)+'</div>'
+   +'<div class="sl">'+esc(a.sinif)+(a.model_yili?' · '+a.model_yili:'')+' · TÜV '+(a.tuv_periyot_ay===24?'2 yılda bir':'1 yılda bir')
+   +' · servis '+[a.servis_km?binlik(a.servis_km)+' km':'',a.servis_ay?a.servis_ay+' ay':''].filter(Boolean).join(' / ')+' · kasko '+(a.kasko==='Evet'?'takipte':'yok')+'</div>'
+   +'<div class="sl">Güncel km: <b>'+(d.km!==null?binlik(d.km):'—')+'</b>'+(d.kmTarih?' ('+tr(d.kmTarih)+')':'')+'</div>'
+   +ruhsatHtml(a)
+   +(a.notu?'<div class="sl" style="margin-top:6px">Not: '+esc(a.notu)+'</div>':'')
+   +(a.durum==='Satıldı'?'<div class="bilgi" style="margin-top:8px">Satıldı: '+tr(a.satis_tarihi)+(a.satis_tutari?' · '+para(a.satis_tutari):'')+'</div>':'')
+   +'</div>';
+  if(aktif){
+    h+='<h2>Durum</h2>'+d.items.map(function(o){
+      var btn=(o.tur==='KM')?'KM':o.tur;
+      return '<div class="kart"><div class="satir"><span class="nokta sv-'+o.seviye+'"></span><div style="flex:1;min-width:0"><div class="b">'+esc(o.baslik)+'</div><div class="sl">'+esc(o.ozet)+'</div></div>'
+       +'<div style="text-align:right">'+rozet(o.seviye)+'<div class="sl" style="margin:3px 0">'+esc(o.kalan)+'</div><button class="btn kucuk" onclick="kayitForm(\''+a.id+'\',\''+btn+'\')">Kayıt gir</button></div></div></div>';
+    }).join('');
+    h+='<h2>Kayıt ekle</h2><div class="izgara">'
+     +['TUV','SERVIS','TRAFIK','KASKO','MTV','LASTIK','KM','AKARYAKIT','DIGER'].map(function(t){ return '<button class="btn ikinci" onclick="kayitForm(\''+a.id+'\',\''+t+'\')">'+esc(tAd(t))+'</button>'; }).join('')+'</div>';
+  }
+  var kl=V.kayitlar.filter(function(k){return k.arac_id===a.id;}).sort(function(p,q){ var x=(p.tarih||p.bitis||''),y=(q.tarih||q.bitis||''); return x<y?1:x>y?-1:(p.zaman<q.zaman?1:-1); });
+  h+='<h2>Geçmiş ('+kl.filter(function(k){return k.durum==='Geçerli';}).length+')</h2>';
+  if(!kl.length) h+='<div class="kart sl">Kayıt yok.</div>';
+  kl.forEach(function(k){
+    var iptal=k.durum!=='Geçerli';
+    var det=[]; if(k.km!==null) det.push(binlik(k.km)+' km'); if(k.tutar!==null) det.push(para(k.tutar)); if(k.yer) det.push(k.yer); if(k.donem&&k.tur!=='AKARYAKIT') det.push(k.donem); if(k.litre!==null&&k.litre!==undefined) det.push(binlik(k.litre)+' lt');
+    if(k.bitis) det.push((k.tur==='SERVIS'||k.tur==='LASTIK'?'sonraki ':'bitiş ')+tr(k.bitis)); if(k.sonraki_km) det.push('sonraki '+binlik(k.sonraki_km)+' km');
+    h+='<div class="kart '+(iptal?'soluk':'')+'"><div class="b">'+esc(tAd(k.tur))+' · '+esc(k.tur==='AKARYAKIT'?ayAd(k.donem):tr(k.tarih||k.bitis))+(iptal?' <span class="rozet sv-eksik">iptal</span>':'')+'</div>'
+     +(det.length?'<div class="sl">'+esc(det.join(' · '))+'</div>':'')+(k.aciklama?'<div class="sl">'+esc(k.aciklama)+'</div>':'')
+     +'<div class="mini">'+esc(kisiAd(k.kullanici))+' girdi · '+esc(trZaman(k.zaman))+(iptal?' · '+esc(kisiAd(k.iptal_eden))+' iptal etti '+esc(trZaman(k.iptal_zamani)):'')+'</div>'
+     +(!iptal&&aktif?'<div style="margin-top:6px;display:flex;gap:8px"><button class="btn ikinci kucuk" onclick="kayitForm(\''+a.id+'\',\''+k.tur+'\',\''+k.id+'\')">Düzelt</button><button class="btn ikinci kucuk" onclick="kayitSil(\''+k.id+'\')">Sil</button></div>':'')
+     +'</div>';
+  });
+  h+='<h2>Araç işlemleri</h2><div class="izgara">';
+  if(aktif) h+='<button class="btn ikinci" onclick="aracForm(\''+a.id+'\')">Bilgileri düzenle</button>'+(V.ben.kisit?'':'<button class="btn ikinci" onclick="satForm(\''+a.id+'\')">Araç satıldı</button><button class="btn ikinci" onclick="kaldir(\''+a.id+'\')">Hatalı eklendi, kaldır</button>');
+  else if(!V.ben.kisit) h+='<button class="btn ikinci" onclick="geriAl(\''+a.id+'\')">Satışı geri al</button>';
+  h+='</div>';
+  $('ana').innerHTML=h;
+}
+
+/* ---------- pencere (modal) ---------- */
+function pencere(html){ $('katman').innerHTML='<div class="perde"><div class="pencere">'+html+'</div></div>'; }
+function kapat(){ $('katman').innerHTML=''; }
+function soru(mesaj,evet,tehlike){
+  return new Promise(function(ok){
+    var k=document.createElement('div'); k.className='perde'; k.style.zIndex=40;
+    k.innerHTML='<div class="pencere"><p style="font-size:17px;margin-top:0">'+esc(mesaj)+'</p><div class="araliklar"><button class="btn ikinci" id="sh">Vazgeç</button><button class="btn '+(tehlike?'kirmizi':'')+'" id="se">'+esc(evet||'Evet')+'</button></div></div>';
+    document.body.appendChild(k);
+    k.querySelector('#sh').onclick=function(){k.remove();ok(false);};
+    k.querySelector('#se').onclick=function(){k.remove();ok(true);};
+  });
+}
+function hataGoster(m){ var e=$('fhata'); if(e){ e.textContent=m; e.style.display='block'; e.scrollIntoView({block:'nearest'}); } else alert(m); }
+function val(id){ var e=$(id); return e?e.value.trim():''; }
+
+/* ---------- araç formu ---------- */
+function aracForm(id){
+  var a=id?arac(id):{plaka:V.ben.kisit||'',marka:'',sinif:'',model_yili:'',cinsi:'',tipi:'',rengi:'',motor_no:'',sasi_no:'',ilk_tescil:'',yakit:'',tuv_periyot_ay:'',servis_km:15000,servis_ay:12,kasko:'Evet',notu:''};
+  pencere('<h3>'+(id?'Araç bilgileri':'Yeni araç')+'</h3>'
+   +'<label>Plaka *</label><input id="f_plaka" value="'+esc(a.plaka)+'" autocapitalize="characters" placeholder="07ABC123"'+(V.ben.kisit?' readonly':'')+'>'
+   +'<label>Marka / model *</label><input id="f_marka" value="'+esc(a.marka)+'" placeholder="Örn. Renault Trafic">'
+   +'<label>Sınıf *</label><select id="f_sinif"><option value="">Seçin…</option>'+['Binek','Ticari','Diğer'].map(function(s){return '<option '+(a.sinif===s?'selected':'')+'>'+s+'</option>';}).join('')+'</select>'
+   +'<label>TÜV kaç yılda bir? *</label><select id="f_tuv"><option value="">Seçin…</option><option value="12" '+(a.tuv_periyot_ay===12?'selected':'')+'>1 yılda bir (ticari araçlar)</option><option value="24" '+(a.tuv_periyot_ay===24?'selected':'')+'>2 yılda bir</option></select>'
+   +'<div class="ipucu">Emin değilseniz ruhsata ya da TÜV belgesine bakın. Her araçta aynı olmayabilir.</div>'
+   +'<label>Model yılı</label><input id="f_yil" inputmode="numeric" value="'+esc(a.model_yili||'')+'" placeholder="2022">'
+   +(id?'':'<label>Güncel km *</label><input id="f_km" inputmode="numeric" placeholder="Göstergedeki km">')
+   +'<h3 style="margin:20px 0 0;font-size:16px">Ruhsat bilgileri (isteğe bağlı, sonradan da girilebilir)</h3>'
+   +'<label>Cinsi</label><input id="f_cinsi" list="cinsler" value="'+esc(a.cinsi)+'" placeholder="Örn. Kamyonet"><datalist id="cinsler"><option value="Otomobil"><option value="Kamyonet"><option value="Panelvan"><option value="Minibüs"><option value="Kamyon"></datalist>'
+   +'<label>Tipi</label><input id="f_tipi" value="'+esc(a.tipi)+'">'
+   +'<label>Rengi</label><input id="f_rengi" value="'+esc(a.rengi)+'">'
+   +'<label>Yakıt cinsi</label><select id="f_yakit"><option value="">Seçin…</option>'+['Benzin','Dizel','LPG','Elektrik','Hibrit'].map(function(s){return '<option '+(a.yakit===s?'selected':'')+'>'+s+'</option>';}).join('')+'</select>'
+   +'<label>İlk tescil tarihi</label><input id="f_tescil" type="date" value="'+esc(a.ilk_tescil||'')+'" max="'+V.bugun+'">'
+   +'<label>Motor no</label><input id="f_motor" autocapitalize="characters" value="'+esc(a.motor_no)+'">'
+   +'<label>Şasi no</label><input id="f_sasi" autocapitalize="characters" value="'+esc(a.sasi_no)+'">'
+   +'<h3 style="margin:20px 0 0;font-size:16px">Takip ayarları</h3>'
+   +'<label>Servis aralığı: kaç km’de bir</label><input id="f_skm" inputmode="numeric" value="'+esc(a.servis_km)+'">'
+   +'<label>Servis aralığı: kaç ayda bir</label><input id="f_say" inputmode="numeric" value="'+esc(a.servis_ay)+'">'
+   +'<div class="ipucu">Hangisi önce dolarsa servis zamanı gelmiş sayılır (ikisi birden).</div>'
+   +'<label>Kasko</label><select id="f_kasko"><option value="Evet" '+(a.kasko==='Evet'?'selected':'')+'>Var / takip edilsin</option><option value="Hayır" '+(a.kasko==='Hayır'?'selected':'')+'>Yok</option></select>'
+   +'<label>Not</label><textarea id="f_not">'+esc(a.notu)+'</textarea>'
+   +'<div id="fhata" class="hata" style="display:none"></div>'
+   +'<div class="araliklar"><button class="btn ikinci" onclick="kapat()">Vazgeç</button><button class="btn" onclick="aracKaydet(\''+(id||'')+'\')">Kaydet</button></div>');
+}
+async function aracKaydet(id){
+  var p={id:id||null,plaka:val('f_plaka'),marka:val('f_marka'),sinif:val('f_sinif'),tuv_periyot_ay:val('f_tuv'),model_yili:val('f_yil'),
+         servis_km:val('f_skm')||0,servis_ay:val('f_say')||0,kasko:val('f_kasko'),notu:val('f_not'),km:id?null:val('f_km'),
+         cinsi:val('f_cinsi'),tipi:val('f_tipi'),rengi:val('f_rengi'),motor_no:val('f_motor'),sasi_no:val('f_sasi'),ilk_tescil:val('f_tescil'),yakit:val('f_yakit')};
+  var c=await calistir('aracKaydet',p);
+  if(!c.ok) return hataGoster(c.mesaj);
+  kapat();
+  if(!id){ EKRAN.s='araclar'; EKRAN.arac=c.aracId; }
+  ciz();
+}
+
+/* ---------- satış / geri al / kaldır ---------- */
+function satForm(id){
+  var a=arac(id);
+  pencere('<h3>Araç satıldı</h3><div class="sl">'+esc(plakaG(a.plaka))+' · '+esc(a.marka)+'</div>'
+   +'<div class="bilgi" style="margin-top:10px">Araç aktif listeden kalkar, takvimden ve uyarılardan çıkar. Geçmiş kayıtları silinmez.</div>'
+   +'<label>Satış tarihi *</label><input id="f_st" type="date" value="'+V.bugun+'" max="'+V.bugun+'">'
+   +'<label>Satış tutarı (TL)</label><input id="f_su" inputmode="decimal">'
+   +'<div id="fhata" class="hata" style="display:none"></div>'
+   +'<div class="araliklar"><button class="btn ikinci" onclick="kapat()">Vazgeç</button><button class="btn kirmizi" onclick="satOnay(\''+id+'\')">Satıldı olarak işaretle</button></div>');
+}
+async function satOnay(id){
+  var c=await calistir('aracSat',{id:id,tarih:val('f_st'),tutar:val('f_su')});
+  if(!c.ok) return hataGoster(c.mesaj);
+  kapat(); EKRAN.arac=null; EKRAN.s='araclar'; ciz();
+}
+async function geriAl(id){
+  if(!await soru('Satış geri alınsın mı? Araç tekrar aktif olur.','Geri al')) return;
+  var c=await calistir('aracGeriAl',id);
+  if(!c.ok) return alert(c.mesaj);
+  EKRAN.satilanlar=false; ciz();
+}
+async function kaldir(id){
+  var a=arac(id);
+  if(!await soru(plakaG(a.plaka)+' hatalı eklenmişse kaldırılır (listede görünmez, günlükte kalır). Araç gerçekten satıldıysa "Araç satıldı"yı kullanın. Kaldırılsın mı?','Kaldır',true)) return;
+  var c=await calistir('aracKaldir',id);
+  if(!c.ok) return alert(c.mesaj);
+  EKRAN.arac=null; EKRAN.s='araclar'; ciz();
+}
+
+/* ---------- kayıt formu ---------- */
+var FORMLAR={
+  TUV:{b:'TÜV muayene',al:[['tarih','Muayene tarihi','date'],['bitis','Geçerlilik bitişi (bir sonraki muayene) *','date'],['km','Km','km'],['tutar','Ücret (TL)','tutar'],['yer','İstasyon','text'],['aciklama','Not','not']]},
+  SERVIS:{b:'Servis bakım',al:[['tarih','Servis tarihi *','date'],['km','Servis km *','km'],['bitis','Sonraki servis tarihi','date'],['sonraki_km','Sonraki servis km','km'],['tutar','Tutar (TL)','tutar'],['yer','Servis yeri','text'],['aciklama','Yapılan işlemler','not']]},
+  TRAFIK:{b:'Trafik sigortası',al:[['tarih','Başlangıç tarihi','date'],['bitis','Bitiş tarihi *','date'],['tutar','Prim (TL)','tutar'],['yer','Sigorta şirketi','text'],['aciklama','Poliçe no / not','not']]},
+  KASKO:{b:'Kasko',al:[['tarih','Başlangıç tarihi','date'],['bitis','Bitiş tarihi *','date'],['tutar','Prim (TL)','tutar'],['yer','Sigorta şirketi','text'],['aciklama','Poliçe no / not','not']]},
+  MTV:{b:'MTV ödemesi',al:[['donem','Hangi taksit? *','donem'],['tarih','Ödeme tarihi *','date'],['tutar','Tutar (TL)','tutar'],['aciklama','Not','not']]},
+  LASTIK:{b:'Lastik',al:[['tarih','Değişim tarihi *','date'],['km','Km','km'],['yer','Yer','text'],['tutar','Tutar (TL)','tutar'],['aciklama','Ne yapıldı? (kışlık takıldı…)','text'],['bitis','Bir sonraki değişim (isteğe bağlı hatırlatma)','date']]},
+  KM:{b:'Km güncelleme',al:[['tarih','Tarih *','date'],['km','Güncel km *','km']]},
+  AKARYAKIT:{b:'Akaryakıt (aylık)',al:[['donem','Hangi ay? *','ay'],['tutar','Tutar (TL) *','tutar'],['litre','Litre (isteğe bağlı)','tutar'],['km','Km (isteğe bağlı)','km']]},
+  DIGER:{b:'Diğer masraf',al:[['tarih','Tarih *','date'],['aciklama','Ne için? *','text'],['tutar','Tutar (TL)','tutar'],['yer','Yer / firma','text']]}
+};
+var DOKUNULDU={};
+function kayitForm(aracId,tur,duzeltId){
+  var a=arac(aracId), f=FORMLAR[tur], k=null;
+  if(duzeltId) k=V.kayitlar.filter(function(x){return x.id===duzeltId;})[0];
+  var ilk=function(n){ return k&&k[n]!==null&&k[n]!==undefined?k[n]:''; };
+  DOKUNULDU={};
+  var h='<h3>'+esc(f.b)+(duzeltId?' (düzelt)':'')+'</h3><div class="sl">'+esc(plakaG(a.plaka))+' · '+esc(a.marka)+'</div>';
+  if(tur==='TUV') h+='<div class="bilgi" style="margin-top:8px">Bu araçta TÜV <b>'+(a.tuv_periyot_ay===24?'2 yılda bir':'1 yılda bir')+'</b>. Bitiş tarihi buna göre önerilir; belgedeki tarihle farklıysa değiştirin.</div>';
+  f.al.forEach(function(x){
+    var n=x[0], et=x[1], t=x[2], v=ilk(n);
+    if(!k){ if(n==='tarih'&&t==='date') v=V.bugun; if(tur==='KM'&&n==='km'&&a.durumBilgi.km!==null) v=''; }
+    h+='<label>'+esc(et)+'</label>';
+    if(t==='date') h+='<input id="k_'+n+'" type="date" value="'+esc(v)+'" oninput="DOKUNULDU[\''+n+'\']=true;oner(\''+aracId+'\',\''+tur+'\',\''+n+'\')">';
+    else if(t==='km') h+='<input id="k_'+n+'" inputmode="numeric" value="'+esc(v)+'" oninput="DOKUNULDU[\''+n+'\']=true;oner(\''+aracId+'\',\''+tur+'\',\''+n+'\')">'+(n==='km'&&a.durumBilgi.km!==null?'<div class="ipucu">Kayıtlı en son km: '+binlik(a.durumBilgi.km)+'</div>':'');
+    else if(t==='tutar') h+='<input id="k_'+n+'" inputmode="decimal" value="'+esc(v)+'">';
+    else if(t==='not') h+='<textarea id="k_'+n+'">'+esc(v)+'</textarea>';
+    else if(t==='ay') h+='<input id="k_'+n+'" type="month" value="'+esc(v||oncekiAy())+'" max="'+V.bugun.slice(0,7)+'">';
+    else if(t==='donem'){
+      var y=+V.bugun.slice(0,4), op=[]; for(var yy=y-1;yy<=y+1;yy++){ op.push('Ocak '+yy); op.push('Temmuz '+yy); }
+      var sec=v; if(!sec){ var mb=a.durumBilgi.items.filter(function(o){return o.tur==='MTV';})[0]; if(mb) sec=mb.ozet.split(' taksiti')[0]; }
+      h+='<select id="k_donem">'+op.map(function(d){return '<option '+(d===sec?'selected':'')+'>'+d+'</option>';}).join('')+'</select>';
+    } else h+='<input id="k_'+n+'" value="'+esc(v)+'">';
+  });
+  h+='<div id="fhata" class="hata" style="display:none"></div>'
+   +'<div class="araliklar"><button class="btn ikinci" onclick="kapat()">Vazgeç</button><button class="btn" onclick="kayitKaydet(\''+aracId+'\',\''+tur+'\',\''+(duzeltId||'')+'\',false)">Kaydet</button></div>';
+  pencere(h);
+  if(!k) oner(aracId,tur,'tarih');
+}
+function oner(aracId,tur,alan){
+  var a=arac(aracId), t=val('k_tarih'), km=val('k_km').replace(/[^\d]/g,'');
+  if(alan==='tarih'&&t){
+    if(tur==='TUV'&&!DOKUNULDU.bitis&&$('k_bitis')) $('k_bitis').value=ayEkle(t,a.tuv_periyot_ay||12);
+    if(tur==='SERVIS'&&!DOKUNULDU.bitis&&$('k_bitis')&&a.servis_ay) $('k_bitis').value=ayEkle(t,a.servis_ay);
+    if((tur==='TRAFIK'||tur==='KASKO')&&!DOKUNULDU.bitis&&$('k_bitis')) $('k_bitis').value=ayEkle(t,12);
+  }
+  if(alan==='km'&&tur==='SERVIS'&&km&&!DOKUNULDU.sonraki_km&&$('k_sonraki_km')&&a.servis_km) $('k_sonraki_km').value=String(+km+a.servis_km);
+  if(alan==='tarih'&&tur==='SERVIS'&&km&&!DOKUNULDU.sonraki_km&&$('k_sonraki_km')&&a.servis_km) $('k_sonraki_km').value=String(+km+a.servis_km);
+}
+async function kayitKaydet(aracId,tur,duzeltId,zorla){
+  var p={arac_id:aracId,tur:tur,id:duzeltId||null,zorla:!!zorla};
+  FORMLAR[tur].al.forEach(function(x){ p[x[0]]=val('k_'+x[0]); });
+  var c=await calistir('kayitKaydet',p);
+  if(!c.ok) return hataGoster(c.mesaj);
+  if(c.onay){ if(await soru(c.onay,'Yine de kaydet')) return kayitKaydet(aracId,tur,duzeltId,true); return; }
+  kapat(); ciz();
+}
+async function kayitSil(id){
+  if(!await soru('Bu kayıt silinsin mi? (Geçmişte "iptal" olarak görünür, kimin sildiği saklanır.)','Sil',true)) return;
+  var c=await calistir('kayitIptal',id);
+  if(!c.ok) return alert(c.mesaj);
+  ciz();
+}
+
+
+/* ---------- ruhsat bilgileri ---------- */
+function ruhsatHtml(a){
+  var s=[['Cinsi',a.cinsi],['Tipi',a.tipi],['Rengi',a.rengi],['Model yılı',a.model_yili],['Yakıt',a.yakit],['İlk tescil',a.ilk_tescil?tr(a.ilk_tescil):''],['Motor no',a.motor_no],['Şasi no',a.sasi_no]].filter(function(x){return x[1];});
+  if(!s.length) return '<div class="sl" style="margin-top:6px">Ruhsat bilgileri girilmemiş.'+(a.durum==='Aktif'?' <a href="#" onclick="aracForm(\''+a.id+'\');return false">Girmek için dokunun</a>':'')+'</div>';
+  return '<div style="margin-top:8px;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px">'+s.map(function(x){return '<span class="sl">'+x[0]+'</span><span style="word-break:break-all">'+esc(x[1])+'</span>';}).join('')+'</div>';
+}
+
+/* ---------- akaryakıt (aylık döküm) ---------- */
+var AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+function ayAd(d){ if(!d) return ''; var p=d.split('-'); return AYLAR[+p[1]-1]+' '+p[0]; }
+function oncekiAy(){ var p=V.bugun.split('-').map(Number), t=p[0]*12+p[1]-2; return Math.floor(t/12)+'-'+iki(t%12+1); }
+function akaryakitCiz(){
+  if(!EKRAN.ay) EKRAN.ay=oncekiAy();
+  var aktif=V.araclar.filter(function(a){return a.durum==='Aktif';}), kay={}, top=0;
+  V.kayitlar.forEach(function(k){ if(k.tur==='AKARYAKIT'&&k.durum==='Geçerli'&&k.donem===EKRAN.ay){ kay[k.arac_id]=k; top+=k.tutar||0; } });
+  var h='<div class="kart"><div class="b">Aylık akaryakıt dökümü</div><div class="sl">Size gelen dökümdeki araç başına tutar, litre ve km değerlerini girin. Boş bıraktığınız araç atlanır. Girilen km aracın güncel km’sini de ilerletir (servis hesabı buna göre yapılır). Daha önce girilmiş bir değeri değiştirirseniz eskisi iptal edilip yenisi kaydedilir.</div>'
+   +'<label>Hangi ay?</label><input id="ay_sec" type="month" value="'+EKRAN.ay+'" max="'+V.bugun.slice(0,7)+'" onchange="ayDegisti(this.value)"></div>';
+  if(EKRAN.ayMesaj){ h+='<div class="bilgi" style="margin-bottom:10px">'+esc(EKRAN.ayMesaj)+'</div>'; EKRAN.ayMesaj=''; }
+  if(!aktif.length) h+='<div class="kart sl">Aktif araç yok.</div>';
+  aktif.forEach(function(a){
+    var k=kay[a.id];
+    h+='<div class="kart"><div class="b">'+esc(plakaG(a.plaka))+' <span class="sl">'+esc(a.marka)+'</span></div>'
+     +'<div style="display:flex;gap:8px"><div style="flex:3"><label>Tutar (TL)</label><input id="ay_t_'+a.id+'" inputmode="decimal" value="'+esc(k&&k.tutar!==null?String(k.tutar).replace('.',','):'')+'"></div>'
+     +'<div style="flex:2"><label>Litre</label><input id="ay_l_'+a.id+'" inputmode="decimal" value="'+esc(k&&k.litre!==null&&k.litre!==undefined?String(k.litre).replace('.',','):'')+'"></div>'
+     +'<div style="flex:3"><label>Km</label><input id="ay_k_'+a.id+'" inputmode="numeric" value="'+esc(k&&k.km!==null&&k.km!==undefined?k.km:'')+'"></div></div>'
+     +(a.durumBilgi.km!==null?'<div class="ipucu">Kayıtlı en son km: '+binlik(a.durumBilgi.km)+'</div>':'')
+     +(k?'<div class="mini">Kayıtlı: '+esc(para(k.tutar))+' · '+esc(kisiAd(k.kullanici))+' girdi, '+esc(trZaman(k.zaman))+'</div>':'')+'</div>';
+  });
+  if(aktif.length) h+='<div class="kart"><div class="sl">'+esc(ayAd(EKRAN.ay))+' için kayıtlı toplam</div><div class="b" style="font-size:22px">'+(top?para(top):'—')+'</div></div>'
+   +'<div id="ayhata" class="hata" style="display:none"></div><button class="btn" style="width:100%" onclick="akaryakitKaydet()">Kaydet</button>';
+  $('ana').innerHTML=h;
+}
+function ayDegisti(v){ if(v){ EKRAN.ay=v; ciz(); } }
+async function akaryakitKaydet(zorla){
+  var satirlar=[];
+  V.araclar.filter(function(a){return a.durum==='Aktif';}).forEach(function(a){ var t=val('ay_t_'+a.id), l=val('ay_l_'+a.id), km=val('ay_k_'+a.id); if(t||l||km) satirlar.push({arac_id:a.id,tutar:t,litre:l,km:km}); });
+  var hata=function(m){ var e=$('ayhata'); e.textContent=m; e.style.display='block'; e.scrollIntoView({block:'nearest'}); };
+  if(!satirlar.length) return hata('Girilecek tutar yok.');
+  var c=await calistir('akaryakitToplu',{donem:EKRAN.ay,satirlar:satirlar,zorla:!!zorla});
+  if(!c.ok) return hata(c.mesaj);
+  if(c.onay){ if(await soru(c.onay,'Yine de kaydet')) return akaryakitKaydet(true); return; }
+  EKRAN.ayMesaj=ayAd(EKRAN.ay)+': '+c.yazilan+' araç kaydedildi'+(c.ayni?', '+c.ayni+' araçta değişiklik yoktu':'')+'.';
+  ciz(); ustuGor();
+}
+
+/* ---------- maliyet ---------- */
+function mTarih(k){
+  if(k.tarih) return k.tarih;
+  if(!k.bitis) return '';
+  var a=arac(k.arac_id);
+  if(k.tur==='TRAFIK'||k.tur==='KASKO') return ayEkle(k.bitis,-12);
+  if(k.tur==='TUV') return ayEkle(k.bitis,-((a&&a.tuv_periyot_ay)||12));
+  return k.bitis;
+}
+function maliyetHesap(yil){
+  var satir={}, turler=['TUV','SERVIS','TRAFIK','KASKO','MTV','LASTIK','AKARYAKIT','DIGER'];
+  V.kayitlar.forEach(function(k){
+    if(k.durum!=='Geçerli'||k.tutar===null||!mTarih(k).startsWith(String(yil))) return;
+    var a=arac(k.arac_id); if(!a) return;
+    var s=satir[a.id]||(satir[a.id]={a:a,t:{},top:0});
+    s.t[k.tur]=(s.t[k.tur]||0)+k.tutar; s.top+=k.tutar;
+  });
+  return {satir:Object.keys(satir).map(function(i){return satir[i];}).sort(function(p,q){return q.top-p.top;}),turler:turler};
+}
+function maliyetCiz(){
+  var y0=+V.bugun.slice(0,4), yillar=[]; V.kayitlar.forEach(function(k){ var t=mTarih(k); if(t){ var y=+t.slice(0,4); if(yillar.indexOf(y)<0) yillar.push(y); } });
+  if(yillar.indexOf(y0)<0) yillar.push(y0); yillar.sort(function(a,b){return b-a;});
+  if(!EKRAN.yil||yillar.indexOf(EKRAN.yil)<0) EKRAN.yil=y0;
+  var m=maliyetHesap(EKRAN.yil), genel=0, tt={};
+  m.satir.forEach(function(s){ genel+=s.top; m.turler.forEach(function(t){ tt[t]=(tt[t]||0)+(s.t[t]||0); }); });
+  var h='<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><select id="yilsec" style="max-width:130px" onchange="EKRAN.yil=+this.value;ciz()">'
+   +yillar.map(function(y){return '<option '+(y===EKRAN.yil?'selected':'')+'>'+y+'</option>';}).join('')+'</select>'
+   +'<button class="btn ikinci sag" onclick="maliyetIndir()">Excel için indir (CSV)</button></div>';
+  if(!m.satir.length) h+='<div class="kart sl">'+EKRAN.yil+' yılında tutar girilmiş kayıt yok.</div>';
+  else{
+    h+='<div class="kart"><div class="sl">'+EKRAN.yil+' toplam gider</div><div class="b" style="font-size:24px">'+para(genel)+'</div></div>';
+    h+='<div class="kart kaydir"><table><tr><th>Araç</th>'+m.turler.map(function(t){return '<th>'+esc(V.turler[t].kisa)+'</th>';}).join('')+'<th>Toplam</th></tr>'
+     +m.satir.map(function(s){ return '<tr><td>'+esc(plakaG(s.a.plaka))+(s.a.durum!=='Aktif'?' <span class="mini">('+esc(s.a.durum)+')</span>':'')+'</td>'+m.turler.map(function(t){return '<td>'+(s.t[t]?para(s.t[t]):'')+'</td>';}).join('')+'<td class="b">'+para(s.top)+'</td></tr>'; }).join('')
+     +'<tr><td class="b">Toplam</td>'+m.turler.map(function(t){return '<td class="b">'+(tt[t]?para(tt[t]):'')+'</td>';}).join('')+'<td class="b">'+para(genel)+'</td></tr></table></div>';
+  }
+  $('ana').innerHTML=h;
+}
+function maliyetIndir(){
+  var m=maliyetHesap(EKRAN.yil), s=[['Plaka','Marka','Durum'].concat(m.turler.map(function(t){return V.turler[t].kisa;})).concat(['Toplam'])];
+  m.satir.forEach(function(x){ s.push([plakaG(x.a.plaka),x.a.marka,x.a.durum].concat(m.turler.map(function(t){return x.t[t]!==undefined?String(x.t[t]).replace('.',','):'';})).concat([String(x.top).replace('.',',')])); });
+  var csv='\ufeff'+s.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(';');}).join('\r\n');
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='arac_maliyet_'+EKRAN.yil+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+
+basla();
+</script>
+</body>
+</html>
