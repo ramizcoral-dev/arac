@@ -20,6 +20,7 @@ nav button.sec{color:var(--ana);border-bottom-color:var(--ana);font-weight:600}
 main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 12px 90px}
 main>*{max-width:860px;margin-left:auto!important;margin-right:auto!important}
 main,.kart,.satir>div{min-width:0}
+html,body,header,nav,main,.perde,.pencere{touch-action:pan-y;overscroll-behavior-x:none}
 h2{font-size:17px;margin:18px 2px 8px}
 .kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:12px;margin-bottom:10px}
 .satir{display:flex;gap:10px;align-items:flex-start}
@@ -53,7 +54,7 @@ textarea{min-height:64px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:7px 6px;border-bottom:1px solid var(--cizgi);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
-.kaydir{overflow-x:auto}
+.kaydir{overflow-x:auto;touch-action:pan-x pan-y}
 details>summary{cursor:pointer;padding:8px 2px;font-weight:600}
 .mini{font-size:13px;color:var(--soluk)}
 .sag{margin-left:auto}
