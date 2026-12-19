@@ -55,6 +55,8 @@ textarea{min-height:64px}
 .araliklar{display:flex;gap:8px;margin-top:16px}.araliklar .btn{flex:1}
 .yukleme{position:fixed;top:0;left:0;bottom:0;right:auto;width:var(--w,100%);background:rgba(255,255,255,.65);display:flex;align-items:center;justify-content:center;z-index:30;font-weight:600}
 .soluk{opacity:.55}
+/* görüntüleyen: giriş düğmeleri gizli */
+body.salt .yaz,body.salt nav button[data-s="akaryakit"]{display:none!important}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:7px 6px;border-bottom:1px solid var(--cizgi);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
@@ -161,6 +163,8 @@ document.addEventListener('visibilitychange',function(){ if(!document.hidden && 
 
 function ciz(){
   window._son=Date.now();
+  document.body.classList.toggle('salt', !!V.ben.salt);
+  if(V.ben.salt&&EKRAN.s==='akaryakit') EKRAN.s='pano';
   $('kisi').textContent=V.ben.kisa||V.ben.ad;
   document.querySelectorAll('#sekme button').forEach(function(b){ b.classList.toggle('sec', b.dataset.s===EKRAN.s); });
   if(EKRAN.arac && arac(EKRAN.arac)) detayCiz();
@@ -168,6 +172,7 @@ function ciz(){
   else if(EKRAN.s==='araclar') araclarCiz();
   else if(EKRAN.s==='akaryakit') akaryakitCiz();
   else maliyetCiz();
+  if(V.ben.salt) $('ana').insertAdjacentHTML('afterbegin','<div class="bilgi" style="margin-bottom:10px">Yalnız görüntüleme: bu hesapla kayıt girilemez.</div>');
 }
 
 /* ---------- pano ---------- */
@@ -180,7 +185,7 @@ function ogeSatir(a,o){
 }
 function panoCiz(){
   var aktif=V.araclar.filter(function(a){return a.durum==='Aktif';});
-  if(!aktif.length){ $('ana').innerHTML='<div class="kart"><div class="b">Henüz araç yok.</div><p class="sl">'+(V.ben.kisit?plakaG(V.ben.kisit)+' plakalı aracınızı ekleyin; sonra TÜV, sigorta ve servis bilgilerini girin.':'Önce araçları ekleyin; sonra TÜV, sigorta ve servis bilgileri girilir.')+'</p><button class="btn" onclick="aracForm()">+ Araç ekle</button></div>'; return; }
+  if(!aktif.length){ $('ana').innerHTML='<div class="kart"><div class="b">Henüz araç yok.</div><p class="sl">'+(V.ben.kisit?plakaG(V.ben.kisit)+' plakalı aracınızı ekleyin; sonra TÜV, sigorta ve servis bilgilerini girin.':'Önce araçları ekleyin; sonra TÜV, sigorta ve servis bilgileri girilir.')+'</p><button class="btn yaz" onclick="aracForm()">+ Araç ekle</button></div>'; return; }
   var hepsi=[]; aktif.forEach(function(a){ a.durumBilgi.items.forEach(function(o){ hepsi.push({a:a,o:o}); }); });
   var say={gecikmis:0,yakin:0,yaklasiyor:0,eksik:0};
   hepsi.forEach(function(x){ if(say[x.o.seviye]!==undefined) say[x.o.seviye]++; });
@@ -204,7 +209,7 @@ function panoCiz(){
 /* ---------- araç listesi ---------- */
 function araclarCiz(){
   var liste=V.araclar.filter(function(a){return EKRAN.satilanlar? a.durum==='Satıldı' : a.durum==='Aktif';});
-  var h='<div style="display:flex;gap:8px;margin-bottom:10px">'+(V.ben.kisit&&V.araclar.some(function(a){return a.durum==='Aktif';})?'':'<button class="btn" onclick="aracForm()">+ Araç ekle</button>')
+  var h='<div style="display:flex;gap:8px;margin-bottom:10px">'+(V.ben.kisit&&V.araclar.some(function(a){return a.durum==='Aktif';})?'':'<button class="btn yaz" onclick="aracForm()">+ Araç ekle</button>')
    +(V.ben.kisit?'':'<button class="btn ikinci sag" onclick="EKRAN.satilanlar=!EKRAN.satilanlar;ciz()">'+(EKRAN.satilanlar?'Aktif araçlar':'Satılanlar')+'</button>')+'</div>';
   if(!liste.length) h+='<div class="kart sl">'+(EKRAN.satilanlar?'Satılmış araç yok.':'Aktif araç yok.')+'</div>';
   liste.forEach(function(a){
@@ -275,9 +280,9 @@ function detayCiz(){
     h+='<h2>Durum</h2>'+d.items.map(function(o){
       var btn=(o.tur==='KM')?'KM':o.tur;
       return '<div class="kart"><div class="satir"><span class="nokta sv-'+o.seviye+'"></span><div style="flex:1;min-width:0"><div class="b">'+esc(o.baslik)+'</div><div class="sl">'+esc(o.ozet)+'</div></div>'
-       +'<div style="text-align:right">'+rozet(o.seviye)+'<div class="sl" style="margin:3px 0">'+esc(o.kalan)+'</div><button class="btn kucuk" onclick="kayitForm(\''+a.id+'\',\''+btn+'\')">Kayıt gir</button></div></div></div>';
+       +'<div style="text-align:right">'+rozet(o.seviye)+'<div class="sl" style="margin:3px 0">'+esc(o.kalan)+'</div><button class="btn kucuk yaz" onclick="kayitForm(\''+a.id+'\',\''+btn+'\')">Kayıt gir</button></div></div></div>';
     }).join('');
-    h+='<h2>Kayıt ekle</h2><div class="izgara">'
+    h+='<h2 class="yaz">Kayıt ekle</h2><div class="izgara yaz">'
      +['TUV','SERVIS','TRAFIK','KASKO','MTV','LASTIK','KM','AKARYAKIT','DIGER'].map(function(t){ return '<button class="btn ikinci" onclick="kayitForm(\''+a.id+'\',\''+t+'\')">'+esc(tAd(t))+'</button>'; }).join('')+'</div>';
   }
   var kl=V.kayitlar.filter(function(k){return k.arac_id===a.id;}).sort(function(p,q){ var x=(p.tarih||p.bitis||''),y=(q.tarih||q.bitis||''); return x<y?1:x>y?-1:(p.zaman<q.zaman?1:-1); });
@@ -292,11 +297,11 @@ function detayCiz(){
     h+='<div class="kart '+(iptal?'soluk':'')+'"><div class="b">'+esc(tAd(k.tur))+' · '+esc(k.tur==='AKARYAKIT'?ayAd(k.donem):tr(k.tarih||k.bitis))+(iptal?' <span class="rozet sv-eksik">iptal</span>':'')+'</div>'
      +(det.length?'<div class="sl">'+esc(det.join(' · '))+'</div>':'')+(k.aciklama?'<div class="sl">'+esc(k.aciklama)+'</div>':'')
      +'<div class="mini">'+esc(kisiAd(k.kullanici))+' girdi · '+esc(trZaman(k.zaman))+(iptal?' · '+esc(kisiAd(k.iptal_eden))+' iptal etti '+esc(trZaman(k.iptal_zamani)):'')+'</div>'
-     +(!iptal&&aktif?'<div style="margin-top:6px;display:flex;gap:8px"><button class="btn ikinci kucuk" onclick="kayitForm(\''+a.id+'\',\''+k.tur+'\',\''+k.id+'\')">Düzelt</button><button class="btn ikinci kucuk" onclick="kayitSil(\''+k.id+'\')">Sil</button></div>':'')
+     +(!iptal&&aktif?'<div class="yaz" style="margin-top:6px;display:flex;gap:8px"><button class="btn ikinci kucuk" onclick="kayitForm(\''+a.id+'\',\''+k.tur+'\',\''+k.id+'\')">Düzelt</button><button class="btn ikinci kucuk" onclick="kayitSil(\''+k.id+'\')">Sil</button></div>':'')
      +'</div>';
   });
   if(iptalSay) h+='<div style="margin:4px 0 8px"><button class="btn ikinci kucuk" onclick="EKRAN.iptalGoster=EKRAN.iptalGoster?null:\''+a.id+'\';ciz()">'+(EKRAN.iptalGoster===a.id?'İptal edilenleri gizle':'İptal edilenleri göster ('+iptalSay+')')+'</button></div>';
-  h+='<h2>Araç işlemleri</h2><div class="izgara">';
+  h+='<h2 class="yaz">Araç işlemleri</h2><div class="izgara yaz">';
   if(aktif) h+='<button class="btn ikinci" onclick="aracForm(\''+a.id+'\')">Bilgileri düzenle</button>'+(V.ben.kisit?'':'<button class="btn ikinci" onclick="satForm(\''+a.id+'\')">Araç satıldı</button><button class="btn ikinci" onclick="kaldir(\''+a.id+'\')">Hatalı eklendi, kaldır</button>');
   else if(!V.ben.kisit) h+='<button class="btn ikinci" onclick="geriAl(\''+a.id+'\')">Satışı geri al</button>';
   h+='</div>';
@@ -477,7 +482,7 @@ async function kayitSil(id){
 /* ---------- ruhsat bilgileri ---------- */
 function ruhsatHtml(a){
   var s=[['Cinsi',a.cinsi],['Tipi',a.tipi],['Rengi',a.rengi],['Model yılı',a.model_yili],['Yakıt',a.yakit],['İlk tescil',a.ilk_tescil?tr(a.ilk_tescil):''],['Motor no',a.motor_no],['Şasi no',a.sasi_no]].filter(function(x){return x[1];});
-  if(!s.length) return '<div class="sl" style="margin-top:6px">Ruhsat bilgileri girilmemiş.'+(a.durum==='Aktif'?' <a href="#" onclick="aracForm(\''+a.id+'\');return false">Girmek için dokunun</a>':'')+'</div>';
+  if(!s.length) return '<div class="sl" style="margin-top:6px">Ruhsat bilgileri girilmemiş.'+(a.durum==='Aktif'?' <a class="yaz" href="#" onclick="aracForm(\''+a.id+'\');return false">Girmek için dokunun</a>':'')+'</div>';
   return '<div style="margin-top:8px;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px">'+s.map(function(x){return '<span class="sl">'+x[0]+'</span><span style="word-break:break-all">'+esc(x[1])+'</span>';}).join('')+'</div>';
 }
 
