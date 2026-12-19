@@ -83,7 +83,7 @@ details>summary{cursor:pointer;padding:8px 2px;font-weight:600}
 <script>
 /* ---------- yardımcılar ---------- */
 var V = null;            // sunucudan gelen veri
-var EKRAN = { s: 'pano', arac: null, satilanlar: false, yil: null };
+var EKRAN = { s: 'pano', arac: null, satilanlar: false, yil: null, iptalGoster: null };
 var BUSY = false;
 
 function esc(s){ return String(s===null||s===undefined?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -244,8 +244,10 @@ function detayCiz(){
   }
   var kl=V.kayitlar.filter(function(k){return k.arac_id===a.id;}).sort(function(p,q){ var x=(p.tarih||p.bitis||''),y=(q.tarih||q.bitis||''); return x<y?1:x>y?-1:(p.zaman<q.zaman?1:-1); });
   h+='<h2>Geçmiş ('+kl.filter(function(k){return k.durum==='Geçerli';}).length+')</h2>';
-  if(!kl.length) h+='<div class="kart sl">Kayıt yok.</div>';
-  kl.forEach(function(k){
+  var iptalSay=kl.filter(function(k){return k.durum!=='Geçerli';}).length;
+  var gorunen=EKRAN.iptalGoster===a.id?kl:kl.filter(function(k){return k.durum==='Geçerli';});
+  if(!gorunen.length) h+='<div class="kart sl">Kayıt yok.</div>';
+  gorunen.forEach(function(k){
     var iptal=k.durum!=='Geçerli';
     var det=[]; if(k.km!==null) det.push(binlik(k.km)+' km'); if(k.tutar!==null) det.push(para(k.tutar)); if(k.yer) det.push(k.yer); if(k.donem&&k.tur!=='AKARYAKIT') det.push(k.donem); if(k.litre!==null&&k.litre!==undefined) det.push(binlik(k.litre)+' lt');
     if(k.bitis) det.push((k.tur==='SERVIS'||k.tur==='LASTIK'?'sonraki ':'bitiş ')+tr(k.bitis)); if(k.sonraki_km) det.push('sonraki '+binlik(k.sonraki_km)+' km');
@@ -255,6 +257,7 @@ function detayCiz(){
      +(!iptal&&aktif?'<div style="margin-top:6px;display:flex;gap:8px"><button class="btn ikinci kucuk" onclick="kayitForm(\''+a.id+'\',\''+k.tur+'\',\''+k.id+'\')">Düzelt</button><button class="btn ikinci kucuk" onclick="kayitSil(\''+k.id+'\')">Sil</button></div>':'')
      +'</div>';
   });
+  if(iptalSay) h+='<div style="margin:4px 0 8px"><button class="btn ikinci kucuk" onclick="EKRAN.iptalGoster=EKRAN.iptalGoster?null:\''+a.id+'\';ciz()">'+(EKRAN.iptalGoster===a.id?'İptal edilenleri gizle':'İptal edilenleri göster ('+iptalSay+')')+'</button></div>';
   h+='<h2>Araç işlemleri</h2><div class="izgara">';
   if(aktif) h+='<button class="btn ikinci" onclick="aracForm(\''+a.id+'\')">Bilgileri düzenle</button>'+(V.ben.kisit?'':'<button class="btn ikinci" onclick="satForm(\''+a.id+'\')">Araç satıldı</button><button class="btn ikinci" onclick="kaldir(\''+a.id+'\')">Hatalı eklendi, kaldır</button>');
   else if(!V.ben.kisit) h+='<button class="btn ikinci" onclick="geriAl(\''+a.id+'\')">Satışı geri al</button>';
@@ -361,11 +364,19 @@ var FORMLAR={
   TRAFIK:{b:'Trafik sigortası',al:[['tarih','Başlangıç tarihi','date'],['bitis','Bitiş tarihi *','date'],['tutar','Prim (TL)','tutar'],['yer','Sigorta şirketi','text'],['aciklama','Poliçe no / not','not']]},
   KASKO:{b:'Kasko',al:[['tarih','Başlangıç tarihi','date'],['bitis','Bitiş tarihi *','date'],['tutar','Prim (TL)','tutar'],['yer','Sigorta şirketi','text'],['aciklama','Poliçe no / not','not']]},
   MTV:{b:'MTV ödemesi',al:[['donem','Hangi taksit? *','donem'],['tarih','Ödeme tarihi *','date'],['tutar','Tutar (TL)','tutar'],['aciklama','Not','not']]},
-  LASTIK:{b:'Lastik',al:[['tarih','Değişim tarihi *','date'],['km','Km','km'],['yer','Yer','text'],['tutar','Tutar (TL)','tutar'],['aciklama','Ne yapıldı? (kışlık takıldı…)','text'],['bitis','Bir sonraki değişim (isteğe bağlı hatırlatma)','date']]},
+  LASTIK:{b:'Lastik',al:[['tarih','Değişim tarihi *','date'],['km','Km','km'],['yer','Yer','text'],['tutar','Tutar (TL)','tutar'],['lastik_tip','Lastik tipi','lastiktip'],['aciklama','Lastik ölçüleri','text'],['bitis','Bir sonraki değişim (isteğe bağlı hatırlatma)','date']]},
   KM:{b:'Km güncelleme',al:[['tarih','Tarih *','date'],['km','Güncel km *','km']]},
   AKARYAKIT:{b:'Akaryakıt (aylık)',al:[['donem','Hangi ay? *','ay'],['tutar','Tutar (TL) *','tutar'],['litre','Litre (isteğe bağlı)','tutar'],['km','Km (isteğe bağlı)','km']]},
   DIGER:{b:'Diğer masraf',al:[['tarih','Tarih *','date'],['aciklama','Ne için? *','text'],['tutar','Tutar (TL)','tutar'],['yer','Yer / firma','text']]}
 };
+/* Lastik kaydı tek alanda saklanır: "KIŞLIK · 215/65 R16C" */
+var LASTIK_TIPLERI=[['YAZLIK','Yazlık'],['KIŞLIK','Kışlık'],['4 MEVSİM','4 Mevsim']];
+function lastikAyir(s){ var p=String(s||'').split(' · '); return LASTIK_TIPLERI.some(function(t){return t[0]===p[0];})?{tip:p[0],olcu:p.slice(1).join(' · ')}:{tip:'',olcu:String(s||'')}; }
+function sonLastikOlcusu(aracId){
+  var l=V.kayitlar.filter(function(k){ return k.arac_id===aracId&&k.tur==='LASTIK'&&k.durum==='Geçerli'&&/\d/.test(lastikAyir(k.aciklama).olcu); })
+    .sort(function(p,q){ return p.tarih<q.tarih?1:p.tarih>q.tarih?-1:(p.zaman<q.zaman?1:-1); });
+  return l.length?lastikAyir(l[0].aciklama).olcu:'';
+}
 var DOKUNULDU={};
 function kayitForm(aracId,tur,duzeltId){
   var a=arac(aracId), f=FORMLAR[tur], k=null;
@@ -377,10 +388,12 @@ function kayitForm(aracId,tur,duzeltId){
   f.al.forEach(function(x){
     var n=x[0], et=x[1], t=x[2], v=ilk(n);
     if(!k){ if(n==='tarih'&&t==='date') v=V.bugun; if(tur==='KM'&&n==='km'&&a.durumBilgi.km!==null) v=''; }
+    if(tur==='LASTIK'&&n==='aciklama') v=k?lastikAyir(k.aciklama).olcu:sonLastikOlcusu(aracId);
     h+='<label>'+esc(et)+'</label>';
     if(t==='date') h+='<input id="k_'+n+'" type="date" value="'+esc(v)+'" oninput="DOKUNULDU[\''+n+'\']=true;oner(\''+aracId+'\',\''+tur+'\',\''+n+'\')">';
     else if(t==='km') h+='<input id="k_'+n+'" inputmode="numeric" value="'+esc(v)+'" oninput="DOKUNULDU[\''+n+'\']=true;oner(\''+aracId+'\',\''+tur+'\',\''+n+'\')">'+(n==='km'&&a.durumBilgi.km!==null?'<div class="ipucu">Kayıtlı en son km: '+binlik(a.durumBilgi.km)+'</div>':'');
     else if(t==='tutar') h+='<input id="k_'+n+'" inputmode="decimal" value="'+esc(v)+'">';
+    else if(t==='lastiktip'){ var st=k?lastikAyir(k.aciklama).tip:''; h+='<select id="k_'+n+'"><option value="">Seçiniz</option>'+LASTIK_TIPLERI.map(function(o){return '<option value="'+o[0]+'" '+(o[0]===st?'selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'; }
     else if(t==='not') h+='<textarea id="k_'+n+'">'+esc(v)+'</textarea>';
     else if(t==='ay') h+='<input id="k_'+n+'" type="month" value="'+esc(v||oncekiAy())+'" max="'+V.bugun.slice(0,7)+'">';
     else if(t==='donem'){
@@ -407,13 +420,14 @@ function oner(aracId,tur,alan){
 async function kayitKaydet(aracId,tur,duzeltId,zorla){
   var p={arac_id:aracId,tur:tur,id:duzeltId||null,zorla:!!zorla};
   FORMLAR[tur].al.forEach(function(x){ p[x[0]]=val('k_'+x[0]); });
+  if(tur==='LASTIK'){ p.aciklama=[p.lastik_tip,p.aciklama].filter(Boolean).join(' · '); delete p.lastik_tip; }
   var c=await calistir('kayitKaydet',p);
   if(!c.ok) return hataGoster(c.mesaj);
   if(c.onay){ if(await soru(c.onay,'Yine de kaydet')) return kayitKaydet(aracId,tur,duzeltId,true); return; }
   kapat(); ciz();
 }
 async function kayitSil(id){
-  if(!await soru('Bu kayıt silinsin mi? (Geçmişte "iptal" olarak görünür, kimin sildiği saklanır.)','Sil',true)) return;
+  if(!await soru('Bu kayıt silinsin mi? (Listeden kalkar; "İptal edilenleri göster" ile görülebilir, kimin sildiği saklanır.)','Sil',true)) return;
   var c=await calistir('kayitIptal',id);
   if(!c.ok) return alert(c.mesaj);
   ciz();
