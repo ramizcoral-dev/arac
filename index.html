@@ -67,19 +67,19 @@ details>summary{cursor:pointer;padding:8px 2px;font-weight:600}
 /* ---------- PDF raporu ---------- */
 #rapor{flex:1 1 auto;min-height:0;overflow:auto;background:#fff;padding:12px;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
 body.raporda header,body.raporda nav,body.raporda main{display:none}
-.rapor-cubuk{display:flex;gap:8px;margin-bottom:8px}
-#rapor h1{font-size:18px;margin:0}
-#rapor h2{font-size:15px;margin:18px 0 6px}
-#rapor h3{font-size:14px;margin:14px 0 4px}
-#rapor .r-tablo{overflow-x:auto;touch-action:pan-x pan-y}
-#rapor table{font-size:12px}
-#rapor th,#rapor td{border:1px solid #c5ccd3;padding:4px 5px;text-align:left;vertical-align:top;white-space:normal}
+#rapor .r-sayfa{width:718px;box-sizing:border-box;border:1px solid #c5ccd3;padding:12px;margin:0 auto 14px;background:#fff}
+#rapor h1{font-size:20px;margin:6px 0 2px}
+#rapor h2{font-size:13px;margin:12px 0 4px}
+#rapor .r-ust{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#5f6b76;border-bottom:1px solid #8a98a6;padding-bottom:3px}
+#rapor .r-bilgi{font-size:12px}
+#rapor .mini{font-size:10.5px}
+#rapor table{width:100%;border-collapse:collapse;font-size:11px}
+#rapor th,#rapor td{border:1px solid #c5ccd3;padding:3px 4px;text-align:left;vertical-align:top;white-space:normal}
 #rapor th{background:#e6ebef}
 #rapor .sayi{text-align:right;white-space:nowrap}
 #rapor .dar{white-space:nowrap}
-#rapor .r-ozet{table-layout:fixed;min-width:520px}
+#rapor .r-sabit{table-layout:fixed}
 #rapor td.r-arac{background:#f3f5f7;border-top:2px solid #8a98a6}
-#rapor td.r-ek{color:#5f6b76;white-space:normal;border-top-style:hidden}
 #rapor td.r-gecikmis{background:#fbd5d5}#rapor td.r-yakin{background:#ffe0c2}#rapor td.r-yaklasiyor{background:#fff0bd}#rapor td.r-eksik{color:#5f6b76}
 #rapor,#rapor *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @page{size:A4 portrait;margin:10mm}
@@ -88,14 +88,11 @@ body.raporda header,body.raporda nav,body.raporda main{display:none}
   body.raporda{position:static!important;display:block!important}
   body.raporda #katman,body.raporda .perde,body.raporda .rapor-cubuk,body.raporda .rapor-ipucu{display:none!important}
   body.raporda #rapor{overflow:visible;padding:0}
-  body.raporda #rapor .r-tablo{overflow:visible}
-  body.raporda #rapor table{font-size:9.5px}
-  body.raporda #rapor .r-ozet{min-width:0}
+  body.raporda #rapor .r-sayfa{zoom:1!important;width:auto;border:0;padding:0;margin:0}
+  #rapor .r-sayfa+.r-sayfa{break-before:page}
   #rapor thead{display:table-header-group}
   #rapor tr{break-inside:avoid}
-  #rapor .r-blok,#rapor tbody{break-inside:avoid}
-  #rapor h2,#rapor h3{break-after:avoid}
-  #rapor .yeni-sayfa{break-before:page}
+  #rapor h2{break-after:avoid}
 }
 </style>
 </head>
@@ -613,24 +610,41 @@ function maliyetIndir(){
   var csv='\ufeff'+s.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(';');}).join('\r\n');
   var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='arac_maliyet_'+EKRAN.yil+'.csv'; document.body.appendChild(a); a.click(); a.remove();
 }
-
-/* ---------- PDF raporu: tarayıcının "PDF olarak kaydet"iyle alınır (Ramiz 21.12.2026) ---------- */
 function raporSec(){
   var y0=EKRAN.yil||+V.bugun.slice(0,4);
-  pencere('<h3>PDF raporu</h3><label>Masraf yılı</label><select id="r_yil">'+maliyetYillari().map(function(y){return '<option '+(y===y0?'selected':'')+'>'+y+'</option>';}).join('')+'</select>'
-   +'<label style="display:flex;gap:10px;align-items:center;color:var(--yazi);font-size:16px"><input type="checkbox" id="r_dokum" checked style="width:22px;height:22px;flex:none">Her aracın kayıt dökümünü de ekle</label>'
+  var ar=V.araclar.slice().sort(function(p,q){return p.plaka<q.plaka?-1:1;});
+  pencere('<h3>PDF raporu</h3><label>Araç</label><select id="r_arac"><option value="">Tüm araçlar (her biri ayrı sayfa)</option>'
+   +ar.map(function(a){return '<option value="'+esc(a.id)+'">'+esc(plakaG(a.plaka))+(a.durum!=='Aktif'?' ('+esc(a.durum)+')':'')+'</option>';}).join('')+'</select>'
+   +'<label>Masraf yılı</label><select id="r_yil">'+maliyetYillari().map(function(y){return '<option '+(y===y0?'selected':'')+'>'+y+'</option>';}).join('')+'</select>'
+   +'<label style="display:flex;gap:10px;align-items:center;color:var(--yazi);font-size:16px"><input type="checkbox" id="r_ozet" style="width:22px;height:22px;flex:none">Başa genel özet sayfası ekle</label>'
    +'<div class="araliklar"><button class="btn ikinci" onclick="kapat()">Vazgeç</button><button class="btn" onclick="raporAc()">Raporu hazırla</button></div>');
 }
+var RAPOR_AD='';
 function raporAc(){
-  var yil=+$('r_yil').value, dokum=$('r_dokum').checked;
+  var yil=+$('r_yil').value, id=$('r_arac').value, ozet=$('r_ozet').checked;
   kapat(); raporKapat();
-  var d=document.createElement('div'); d.id='rapor'; d.innerHTML=raporHtml(yil,dokum);
+  RAPOR_AD=id?'_'+arac(id).plaka:'';
+  var d=document.createElement('div'); d.id='rapor'; d.innerHTML=raporHtml(yil,id,ozet);
   document.body.appendChild(d); document.body.classList.add('raporda');
+  raporSigdir(d);
+}
+// Araç sayfası A4'ü aşarsa en eski kayıtlar çıkarılır; sonra dar ekranda sayfa küçültülür.
+var RAPOR_BOY=1030;                                        // A4 dikey, 10 mm kenar (px)
+function raporSigdir(d){
+  d.querySelectorAll('.r-sayfa[data-arac]').forEach(function(s){
+    var not=s.querySelector('.r-fazla'), sira=s.querySelectorAll('.r-kayit tbody tr'), i=sira.length, n=0;
+    while(s.offsetHeight>RAPOR_BOY&&i>0){
+      sira[--i].remove(); n++;
+      not.textContent='Daha eski '+n+' kayıt sayfaya sığmadığı için gösterilmiyor (uygulamada duruyor).';
+    }
+  });
+  var z=Math.min(1,(d.clientWidth-24)/718);
+  if(z<1) d.querySelectorAll('.r-sayfa').forEach(function(s){ s.style.zoom=z; });
 }
 function raporKapat(){ var d=$('rapor'); if(d) d.remove(); document.body.classList.remove('raporda'); }
 function raporYazdir(){
   var ad=document.title;
-  document.title='Arac_Takip_Raporu_'+V.bugun;          // PDF dosyasının önerilen adı
+  document.title='Arac_Takip_Raporu'+RAPOR_AD+'_'+V.bugun;   // PDF dosyasının önerilen adı
   window.onafterprint=function(){ document.title=ad; };
   window.print();
 }
@@ -642,7 +656,7 @@ function raporDurumHucre(a,tur){
   return '<td class="r-'+o.seviye+'">'+(v.length?v.join('<br>'):'belli değil')+(o.seviye!=='tamam'?'<br><b>'+esc(o.kalan)+'</b>':'')+'</td>';
 }
 function raporOzet(aktif){
-  return '<h2>Araç özeti ('+aktif.length+' araç)</h2><div class="r-tablo"><table class="r-ozet"><thead><tr><th>TÜV bitiş</th><th>Trafik sig. bitiş</th><th>Kasko bitiş</th><th>MTV son ödeme</th><th>Sonraki servis</th><th>Lastik</th></tr></thead>'
+  return '<h2>Araç özeti ('+aktif.length+' araç)</h2><div class="r-tablo"><table class="r-sabit"><thead><tr><th>TÜV bitiş</th><th>Trafik sig. bitiş</th><th>Kasko bitiş</th><th>MTV son ödeme</th><th>Sonraki servis</th><th>Lastik</th></tr></thead>'
    +aktif.map(function(a){
       var bilgi=[a.marka+(a.model_yili?' ('+a.model_yili+')':''),a.kullanan,a.durumBilgi.km!==null?binlik(a.durumBilgi.km)+' km':''].filter(Boolean).join(' · ');
       return '<tbody><tr><td colspan="6" class="r-arac"><b>'+esc(plakaG(a.plaka))+'</b> · '+esc(bilgi)+'</td></tr><tr>'+['TUV','TRAFIK','KASKO','MTV','SERVIS','LASTIK'].map(function(t){return raporDurumHucre(a,t);}).join('')+'</tr></tbody>';
@@ -658,32 +672,58 @@ function raporMaliyet(yil){
    +m.satir.map(function(s){ return '<tr><td class="dar">'+esc(plakaG(s.a.plaka))+(s.a.durum!=='Aktif'?' ('+esc(s.a.durum)+')':'')+'</td>'+m.turler.map(function(t){return hucre(s.t[t]);}).join('')+'<td class="sayi"><b>'+sade(s.top)+'</b></td></tr>'; }).join('')
    +'<tr><td><b>Toplam</b></td>'+m.turler.map(function(t){return hucre(tt[t]);}).join('')+'<td class="sayi"><b>'+sade(genel)+'</b></td></tr></table></div>';
   var yk=V.araclar.map(function(a){ return {a:a,o:tuketimOzet(tuketim(a.id).filter(function(x){return x.donem.slice(0,4)===String(yil);}))}; }).filter(function(x){return x.o;});
-  if(yk.length) h+='<div class="r-blok"><h2>Yakıt tüketimi '+yil+'</h2><div class="r-tablo"><table style="width:auto"><tr><th>Araç</th><th>lt/100 km</th><th>TL/km</th><th>Km</th><th>Litre</th></tr>'
-    +yk.map(function(x){return '<tr><td class="dar">'+esc(plakaG(x.a.plaka))+'</td><td class="sayi">'+ondalik(x.o.lt100,1)+'</td><td class="sayi">'+ondalik(x.o.tlkm,2)+'</td><td class="sayi">'+binlik(x.o.km)+'</td><td class="sayi">'+binlik(x.o.litre)+'</td></tr>';}).join('')+'</table></div></div>';
+  if(yk.length) h+='<h2>Yakıt tüketimi '+yil+'</h2><table style="width:auto"><tr><th>Araç</th><th>lt/100 km</th><th>TL/km</th><th>Km</th><th>Litre</th></tr>'
+    +yk.map(function(x){return '<tr><td class="dar">'+esc(plakaG(x.a.plaka))+'</td><td class="sayi">'+ondalik(x.o.lt100,1)+'</td><td class="sayi">'+ondalik(x.o.tlkm,2)+'</td><td class="sayi">'+binlik(x.o.km)+'</td><td class="sayi">'+binlik(x.o.litre)+'</td></tr>';}).join('')+'</table>';
   return h;
 }
-function raporDokum(aktif){
-  return '<h2 class="yeni-sayfa">Araç dökümü (tüm kayıtlar)</h2>'+aktif.map(function(a){
-    var ruhsat=[['Cinsi',a.cinsi],['Tipi',a.tipi],['Rengi',a.rengi],['Model yılı',a.model_yili],['Yakıt',a.yakit],['İlk tescil',a.ilk_tescil?tr(a.ilk_tescil):''],['Motor no',a.motor_no],['Şasi no',a.sasi_no]]
-      .filter(function(x){return x[1];}).map(function(x){return x[0]+': '+x[1];}).join(' · ');
-    var kl=V.kayitlar.filter(function(k){return k.arac_id===a.id&&k.durum==='Geçerli';}).sort(function(p,q){ var x=kGun(p),y=kGun(q); return x<y?1:x>y?-1:(p.zaman<q.zaman?1:-1); });
-    var h='<h3>'+esc(plakaG(a.plaka))+' · '+esc(a.marka)+(a.kullanan?' · '+esc(a.kullanan):'')+'</h3>'+(ruhsat?'<div class="mini" style="margin-bottom:4px">'+esc(ruhsat)+'</div>':'')+(a.notu?'<div class="mini" style="margin-bottom:4px">Not: '+esc(a.notu)+'</div>':'');
-    if(!kl.length) return '<div class="r-blok">'+h+'<div class="sl">Kayıt yok.</div></div>';
-    return '<div class="r-blok">'+h+'<div class="r-tablo"><table><thead><tr><th>Tarih</th><th>İşlem</th><th>Km</th><th>Tutar</th><th>Bitiş / sonraki</th></tr></thead>'
-      +kl.map(function(k){
-        var ack=[]; if(k.yer) ack.push(k.yer); if(k.tur==='MTV'&&k.donem) ack.push(k.donem); if(k.litre!==null&&k.litre!==undefined) ack.push(binlik(k.litre)+' lt'); if(k.aciklama) ack.push(k.aciklama); if(k.telefon) ack.push('Tel: '+k.telefon);
-        var son=[]; if(k.bitis) son.push(tr(k.bitis)); if(k.sonraki_km) son.push(binlik(k.sonraki_km)+' km');
-        return '<tbody><tr><td class="dar">'+esc(k.tur==='AKARYAKIT'?ayAd(k.donem):(tr(k.tarih)||'—'))+'</td><td>'+esc(tAd(k.tur))+'</td><td class="sayi">'+(k.km!==null?binlik(k.km):'')+'</td><td class="sayi">'+(k.tutar!==null?para(k.tutar):'')+'</td><td>'+esc(son.join(' / '))+'</td></tr>'
-          +(ack.length?'<tr><td colspan="5" class="r-ek">'+esc(ack.join(' · '))+'</td></tr>':'')+'</tbody>';
-      }).join('')+'</table></div></div>';
-  }).join('');
+function raporAracSayfa(a,yil){
+  var sade=function(n){ return para(n).replace(' TL',''); }, km=a.durumBilgi.km;
+  var ruhsat=[['Cinsi',a.cinsi],['Tipi',a.tipi],['Rengi',a.rengi],['Model yılı',a.model_yili],['Yakıt',a.yakit],['İlk tescil',a.ilk_tescil?tr(a.ilk_tescil):''],['Motor no',a.motor_no],['Şasi no',a.sasi_no]]
+    .filter(function(x){return x[1];}).map(function(x){return x[0]+': '+x[1];}).join(' · ');
+  var h='<div class="r-sayfa" data-arac="'+esc(a.id)+'"><div class="r-ust"><span>TAR-SAN ARAÇ RAPORU</span><span>'+tr(V.bugun)+' · hazırlayan '+esc(V.ben.kisa||V.ben.ad)+'</span></div>'
+   +'<h1>'+esc(plakaG(a.plaka))+' · '+esc(a.marka)+'</h1>'
+   +'<div class="r-bilgi">'+[a.kullanan?'Kullanan: <b>'+esc(a.kullanan)+'</b>':'', km!==null?'Güncel km: <b>'+binlik(km)+'</b>':'', a.durum!=='Aktif'?'<b>'+esc(a.durum)+'</b>':''].filter(Boolean).join(' · ')+'</div>'
+   +(ruhsat?'<div class="mini">'+esc(ruhsat)+'</div>':'')+(a.notu?'<div class="mini">Not: '+esc(a.notu)+'</div>':'');
+
+  h+='<h2>Durum</h2><table class="r-sabit"><tr><th>TÜV bitiş</th><th>Trafik sig. bitiş</th><th>Kasko bitiş</th><th>MTV son ödeme</th><th>Sonraki servis</th><th>Lastik</th></tr><tr>'
+   +['TUV','TRAFIK','KASKO','MTV','SERVIS','LASTIK'].map(function(t){return raporDurumHucre(a,t);}).join('')+'</tr></table>';
+
+  var m=maliyetHesap(yil), s=m.satir.filter(function(x){return x.a.id===a.id;})[0];
+  h+='<h2>Masraf '+yil+' (TL)</h2>';
+  if(!s) h+='<div class="mini">'+yil+' yılında tutar girilmiş kayıt yok.</div>';
+  else h+='<table class="r-sabit"><tr>'+m.turler.map(function(t){return '<th>'+esc(V.turler[t].kisa)+'</th>';}).join('')+'<th>Toplam</th></tr><tr>'
+    +m.turler.map(function(t){return '<td class="sayi">'+(s.t[t]?sade(s.t[t]):'')+'</td>';}).join('')+'<td class="sayi"><b>'+sade(s.top)+'</b></td></tr></table>';
+
+  var yakit=V.kayitlar.filter(function(k){return k.arac_id===a.id&&k.durum==='Geçerli'&&k.tur==='AKARYAKIT'&&String(k.donem||'').slice(0,4)===String(yil);})
+    .sort(function(p,q){return p.donem<q.donem?-1:1;});
+  if(yakit.length){
+    var satir=function(ad,f){ return '<tr><th>'+ad+'</th>'+yakit.map(function(k){return '<td class="sayi">'+f(k)+'</td>';}).join('')+'</tr>'; };
+    var o=tuketimOzet(tuketim(a.id).filter(function(x){return x.donem.slice(0,4)===String(yil);}));
+    h+='<h2>Akaryakıt '+yil+'</h2><table style="width:auto"><tr><th></th>'+yakit.map(function(k){return '<th>'+esc(ayAd(k.donem).split(' ')[0].slice(0,3))+'</th>';}).join('')+'</tr>'
+      +satir('Litre',function(k){return k.litre!==null?binlik(k.litre):'';})+satir('TL',function(k){return k.tutar!==null?sade(k.tutar):'';})+satir('Km',function(k){return k.km!==null?binlik(k.km):'';})+'</table>'
+      +(o?'<div class="mini">Ortalama tüketim: '+ondalik(o.lt100,1)+' lt/100 km · '+ondalik(o.tlkm,2)+' TL/km</div>':'');
+  }
+
+  var kl=V.kayitlar.filter(function(k){return k.arac_id===a.id&&k.durum==='Geçerli'&&k.tur!=='AKARYAKIT'&&k.tur!=='KM';})
+    .sort(function(p,q){ var x=kGun(p),y=kGun(q); return x<y?1:x>y?-1:(p.zaman<q.zaman?1:-1); });
+  h+='<h2>Kayıtlar</h2>';
+  if(!kl.length) h+='<div class="mini">Kayıt yok.</div>';
+  else h+='<table class="r-kayit"><thead><tr><th>Tarih</th><th>İşlem</th><th>Km</th><th>Tutar (TL)</th><th>Bitiş / sonraki</th><th>Açıklama</th></tr></thead><tbody>'
+    +kl.map(function(k){
+      var ack=[]; if(k.yer) ack.push(k.yer); if(k.tur==='MTV'&&k.donem) ack.push(k.donem); if(k.aciklama) ack.push(k.aciklama); if(k.telefon) ack.push('Tel: '+k.telefon);
+      var son=[]; if(k.bitis) son.push(tr(k.bitis)); if(k.sonraki_km) son.push(binlik(k.sonraki_km)+' km');
+      return '<tr><td class="dar">'+esc(tr(k.tarih)||'—')+'</td><td>'+esc(tAd(k.tur))+'</td><td class="sayi">'+(k.km!==null?binlik(k.km):'')+'</td><td class="sayi">'+(k.tutar!==null?sade(k.tutar):'')+'</td><td>'+esc(son.join(' / '))+'</td><td>'+esc(ack.join(' · '))+'</td></tr>';
+    }).join('')+'</tbody></table><div class="mini r-fazla"></div>';
+  return h+'</div>';
 }
-function raporHtml(yil,dokum){
+function raporHtml(yil,id,ozet){
   var aktif=V.araclar.filter(function(a){return a.durum==='Aktif';}).slice().sort(function(p,q){return p.plaka<q.plaka?-1:1;});
-  return '<div class="rapor-cubuk"><button class="btn ikinci" onclick="raporKapat()">← Kapat</button><button class="btn sag" onclick="raporYazdir()">PDF olarak kaydet / Yazdır</button></div>'
-   +'<div class="bilgi rapor-ipucu" style="margin-bottom:10px">Açılan pencerede "PDF olarak kaydet"i seçin. iPhone’da pencere açılmazsa adresi Safari’de açın.</div>'
-   +'<h1>TAR-SAN ARAÇ TAKİP RAPORU</h1><div class="sl">'+tr(V.bugun)+' · hazırlayan '+esc(V.ben.kisa||V.ben.ad)+'</div>'
-   +(aktif.length?raporOzet(aktif):'<p class="sl">Henüz araç yok.</p>')+raporMaliyet(yil)+(dokum&&aktif.length?raporDokum(aktif):'');
+  var secili=id?[arac(id)]:aktif;
+  var h='<div class="rapor-cubuk"><button class="btn ikinci" onclick="raporKapat()">← Kapat</button><button class="btn sag" onclick="raporYazdir()">PDF olarak kaydet / Yazdır</button></div>'
+   +'<div class="bilgi rapor-ipucu" style="margin-bottom:10px">Açılan pencerede "PDF olarak kaydet"i seçin. iPhone’da pencere açılmazsa adresi Safari’de açın.</div>';
+  if(ozet&&aktif.length) h+='<div class="r-sayfa"><div class="r-ust"><span>TAR-SAN ARAÇ TAKİP RAPORU</span><span>'+tr(V.bugun)+' · hazırlayan '+esc(V.ben.kisa||V.ben.ad)+'</span></div>'+raporOzet(aktif)+raporMaliyet(yil)+'</div>';
+  if(!secili.length) return h+'<p class="sl">Henüz araç yok.</p>';
+  return h+secili.map(function(a){return raporAracSayfa(a,yil);}).join('');
 }
 
 basla();
